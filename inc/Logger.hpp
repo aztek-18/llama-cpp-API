@@ -9,8 +9,11 @@
 #include <chrono>
 #include <ctime>
 #include <iomanip>
+#include <fstream>
+#include <filesystem>
 #include <mutex>
 #include <atomic>
+#include <system_error>
 
 #define SETTLED_PRIORITY_LEVEL Trace
 
@@ -28,9 +31,10 @@ class Logger
 {
 private:
 
-    // Thread-safe configuration
     inline static std::atomic<LogPriority> minimum_priority_level = SETTLED_PRIORITY_LEVEL;
     inline static std::mutex output_mutex;
+    inline static std::ofstream log_file;
+    inline static std::filesystem::path log_directory;
 
     static const char* PriorityToString(LogPriority priority)
     {
@@ -69,12 +73,7 @@ private:
         std::time_t current_time =
             system_clock::to_time_t(now);
         std::tm local_time{};
-
-        #ifdef _WIN32
-            localtime_s(&local_time, &current_time);
-        #else
-            localtime_r(&current_time, &local_time);
-        #endif
+        localtime_r(&current_time, &local_time);
 
         out << "["
             << std::put_time(&local_time, "%Y-%m-%d %H:%M:%S")
@@ -87,13 +86,39 @@ private:
 
 public:
 
+    static bool Init()
+    {
+        std::lock_guard<std::mutex> lock(output_mutex);
+
+        if (log_file.is_open())
+            return true;
+
+        std::error_code ec;
+        auto executable_path = std::filesystem::read_symlink("/proc/self/exe", ec);
+
+        if (ec)
+            return false;
+
+        log_directory = executable_path.parent_path() / "logs";
+        std::filesystem::create_directories(log_directory, ec);
+
+        if (ec)
+            return false;
+
+        log_file.open(
+            log_directory / "application.log",
+            std::ios::out | std::ios::app
+        );
+
+        return log_file.is_open();
+    }
+
     template<typename... Args>
     static void LogPrint(
         LogPriority priority_level,
         const std::source_location& location,
         Args&&... args)
     {
-        // Read priority atomically
         if (priority_level < minimum_priority_level.load(
             std::memory_order_relaxed))
             return;
@@ -107,15 +132,33 @@ public:
             << ":" << location.line() << "]:: \t";
 
         (message << ... << std::forward<Args>(args));
+        std::string output = message.str();
         {
             std::lock_guard<std::mutex> lock(output_mutex);
-            std::cout << message.str() << '\n';
+            std::cout << output << '\n';
+
+            if (log_file.is_open())
+            {
+                log_file << output << '\n';
+                log_file.flush();
+            }
         }
     }
 
     static void SetMinimumPriority(LogPriority priority)
     {
         minimum_priority_level.store(priority, std::memory_order_relaxed);
+    }
+
+    static void Shutdown()
+    {
+        std::lock_guard<std::mutex> lock(output_mutex);
+
+        if (log_file.is_open())
+        {
+            log_file.flush();
+            log_file.close();
+        }
     }
 };
 
