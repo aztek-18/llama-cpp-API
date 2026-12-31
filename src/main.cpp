@@ -1,6 +1,7 @@
-#include "Logger.hpp"
 #include <thread>
 #include <vector>
+
+#include "AppConfig.hpp"
 
 void Worker(int id)
 {
@@ -12,14 +13,8 @@ void Worker(int id)
 
 int main()
 {
-    if (!Logger::Init())
-    {
-        std::cerr << "Logger initialization failed!\n";
-        std::cout << "Exiting app...";
-        return 1;
-    }
-
-    LOG_PRINT(Info, "Application started");
+    if (!AppConfig::get_instance().AppStarter())
+        return -1;
 
     std::vector<std::thread> threads;
 
@@ -29,9 +24,7 @@ int main()
     for (auto& thread : threads)
         thread.join();
 
-    LOG_PRINT(Info, "Application finished");
-
-    Logger::Shutdown();
-
+    if(!AppConfig::get_instance().AppCloser())
+        return -1;
     return 0;
 }

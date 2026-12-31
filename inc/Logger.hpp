@@ -18,7 +18,7 @@
 #include <charconv>
 #include <algorithm>
 
-#define SETTLED_PRIORITY_LEVEL Trace
+#define SETTLED_PRIORITY_LEVEL Info
 
 enum LogPriority
 {
