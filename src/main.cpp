@@ -2,6 +2,7 @@
 #include <vector>
 
 #include "AppConfig.hpp"
+#include "NetworkMonitor.hpp"
 
 void Worker(int id)
 {
@@ -16,13 +17,8 @@ int main()
     if (!AppConfig::get_instance().AppStarter())
         return -1;
 
-    std::vector<std::thread> threads;
-
-    for (int i = 0; i < 5; i++)
-        threads.emplace_back(Worker, i);
-
-    for (auto& thread : threads)
-        thread.join();
+    if(!test())
+        return -1;
 
     if(!AppConfig::get_instance().AppCloser())
         return -1;

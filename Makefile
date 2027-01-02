@@ -30,8 +30,8 @@ OBJS        	:= $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SRCS))
 DEPS 			:= $(OBJS:.o=.d)
 
 # External libraries (for future commits)
-LDFLAGS 	:=
-LDLIBS 		:=
+LDFLAGS 	:= -lcurl
+LDLIBS 		:= -lcurl
 
 .PHONY: all clean debug run
 
