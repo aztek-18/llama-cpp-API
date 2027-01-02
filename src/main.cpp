@@ -4,20 +4,14 @@
 #include "AppConfig.hpp"
 #include "NetworkMonitor.hpp"
 
-void Worker(int id)
-{
-    for (int i = 0; i < 10; i++)
-    {
-        LOG_PRINT(Info, "Thread: ", id, " | Message: ", i);
-    }
-}
-
 int main()
 {
+    NetworkConnector NetworkClient;
+
     if (!AppConfig::get_instance().AppStarter())
         return -1;
 
-    if(!test())
+    if(!NetworkClient.test())
         return -1;
 
     if(!AppConfig::get_instance().AppCloser())
